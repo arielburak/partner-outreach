@@ -4140,7 +4140,7 @@ function woFor(name){if(!WO_DATA||!window._fbAuthed||!name)return [];
 function woPanelHTML(name){var L=woFor(name);if(!L.length)return '';
   var h='';
   L.forEach(function(w){
-    var buyers=(w.targets||[]).map(function(t){return t.firm;}).filter(function(f,i,a){return f&&a.indexOf(f)===i;});
+    var _tg=Array.isArray(w.targets)?w.targets:[];w.targets=_tg.filter(function(t){return t&&typeof t==='object';});var buyers=w.targets.map(function(t){return t.firm;}).filter(function(f,i,a){return f&&a.indexOf(f)===i;});
     h+='<details class="wo-panel"><summary class="wo-head">'
       +'<span class="wo-badge">◈ Wave origin</span>'
       +'<span class="wo-name">'+woEsc(w.name)+'</span>'
@@ -4158,7 +4158,10 @@ function woPanelHTML(name){var L=woFor(name);if(!L.length)return '';
 function woRenderGeneral(p,isFox){var am=document.getElementById('am-panel');if(!am)return;
   var el=document.getElementById('wo-panel-host');
   if(!el){el=document.createElement('div');el.id='wo-panel-host';el.style.display='none';am.parentNode.insertBefore(el,am.nextSibling);}
-  var html=(!isFox&&p)?woPanelHTML(p.name):'';el.innerHTML=html;el.style.display=html?'':'none';}
+  /* clear FIRST so a bad entry can never leave the previous partner's wave origin on screen (2026-12-08) */
+  el.innerHTML='';el.style.display='none';
+  var html='';try{html=(!isFox&&p)?woPanelHTML(p.name):'';}catch(e){console.error('[waves] panel',e);html='';}
+  el.innerHTML=html;el.style.display=html?'':'none';}
 (function woHook(){
   if(typeof amRenderGeneral==='function'&&typeof amInit==='function'&&typeof amClear==='function'){
     var _woPrevAm=amRenderGeneral;amRenderGeneral=function(p,isFox){_woPrevAm(p,isFox);try{woRenderGeneral(p,isFox);}catch(e){}};
