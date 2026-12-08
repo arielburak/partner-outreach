@@ -1292,13 +1292,13 @@ function buildFirmTable(p){
   const myTargetsShort=new Set([...myTargets].map(f=>sfGlobal(f)));
   const pCity=p.city||'';
   // Legitimate city aliases (same place, different formatting)
-  const CITY_ALIASES={'Washington':'Washington, DC','Washington DC':'Washington, DC','New York City':'New York','NYC':'New York','Palo Alto':'San Francisco','Silicon Valley':'San Francisco','Menlo Park':'San Francisco','Mountain View':'San Francisco','San Jose':'San Francisco','Sunnyvale':'San Francisco','Redwood City':'San Francisco','Santa Monica':'Los Angeles','Irvine':'Los Angeles','The Woodlands':'Houston'};
+  const CITY_ALIASES={'Washington':'Washington, DC','Washington DC':'Washington, DC','New York City':'New York','NYC':'New York','Palo Alto':'San Francisco','Silicon Valley':'San Francisco','Menlo Park':'San Francisco','Mountain View':'San Francisco','San Jose':'San Francisco','Sunnyvale':'San Francisco','Redwood City':'San Francisco','Santa Monica':'Los Angeles','Irvine':'Orange County','Costa Mesa':'Orange County','Newport Beach':'Orange County','Santa Ana':'Orange County','The Woodlands':'Houston'};
   const pCityNorm=CITY_ALIASES[pCity]||pCity;
   // Build rows from COLD_CALL_FIRMS, filtered by partner's city
   var rows=[];
   const seen=new Set();
   for(const[firm,info] of Object.entries(COLD_CALL_FIRMS)){
-    if(pCityNorm && info.cities && info.cities.length>0 && !info.cities.includes(pCityNorm))continue;
+    if(pCityNorm && info.cities && info.cities.length>0 && !info.cities.some(function(c){return (CITY_ALIASES[c]||c)===pCityNorm;}))continue; /* hard geo: Irvine is Orange County, not LA (Ari 2026-12-08) */
     const short=sfGlobal(firm);
     if(seen.has(short))continue;
     seen.add(short);
@@ -1910,7 +1910,7 @@ function fuCityToState(city){
 function pickNewFirms(fu){
   var offered=getOfferedFirms(fu.name);
   var pCity=fu.city||'';
-  var CITY_ALIASES={'Washington':'Washington, DC','Washington DC':'Washington, DC','New York City':'New York','NYC':'New York','Palo Alto':'San Francisco','Silicon Valley':'San Francisco','Menlo Park':'San Francisco','Mountain View':'San Francisco','San Jose':'San Francisco','Sunnyvale':'San Francisco','Redwood City':'San Francisco','Santa Monica':'Los Angeles'};
+  var CITY_ALIASES={'Washington':'Washington, DC','Washington DC':'Washington, DC','New York City':'New York','NYC':'New York','Palo Alto':'San Francisco','Silicon Valley':'San Francisco','Menlo Park':'San Francisco','Mountain View':'San Francisco','San Jose':'San Francisco','Sunnyvale':'San Francisco','Redwood City':'San Francisco','Santa Monica':'Los Angeles','Irvine':'Orange County','Costa Mesa':'Orange County','Newport Beach':'Orange County','Santa Ana':'Orange County'};
   var pCityNorm=CITY_ALIASES[pCity]||pCity;
   // Backfill book_est from DS if missing on fu
   if(!fu.book_est){var d=DS['general']||[];for(var bi=0;bi<d.length;bi++){if(d[bi].name===fu.name){fu.book_est=d[bi].book_est||0;break;}}}
@@ -1918,7 +1918,7 @@ function pickNewFirms(fu){
   var seen=new Set();
   for(var firm in COLD_CALL_FIRMS){
     var info=COLD_CALL_FIRMS[firm];if(!info)continue;
-    if(pCityNorm && info.cities && info.cities.length>0 && info.cities.indexOf(pCityNorm)<0)continue;
+    if(pCityNorm && info.cities && info.cities.length>0 && !info.cities.some(function(c){return (CITY_ALIASES[c]||c)===pCityNorm;}))continue;
     var short=sfGlobal(firm);
     if(seen.has(short))continue;
     seen.add(short);
@@ -2029,12 +2029,12 @@ function buildFuFirmTable(fu){
   panel.style.display='';
   const offeredSet=getOfferedFirms(fu.name);
   const pCity=fu.city||'';
-  const CITY_ALIASES={'Washington':'Washington, DC','Washington DC':'Washington, DC','New York City':'New York','NYC':'New York','Palo Alto':'San Francisco','Silicon Valley':'San Francisco','Menlo Park':'San Francisco','Mountain View':'San Francisco','San Jose':'San Francisco','Sunnyvale':'San Francisco','Redwood City':'San Francisco','Santa Monica':'Los Angeles','Irvine':'Los Angeles','The Woodlands':'Houston'};
+  const CITY_ALIASES={'Washington':'Washington, DC','Washington DC':'Washington, DC','New York City':'New York','NYC':'New York','Palo Alto':'San Francisco','Silicon Valley':'San Francisco','Menlo Park':'San Francisco','Mountain View':'San Francisco','San Jose':'San Francisco','Sunnyvale':'San Francisco','Redwood City':'San Francisco','Santa Monica':'Los Angeles','Irvine':'Orange County','Costa Mesa':'Orange County','Newport Beach':'Orange County','Santa Ana':'Orange County','The Woodlands':'Houston'};
   const pCityNorm=CITY_ALIASES[pCity]||pCity;
   var rows=[];
   const seen=new Set();
   for(const[firm,info] of Object.entries(COLD_CALL_FIRMS)){
-    if(pCityNorm && info.cities && info.cities.length>0 && !info.cities.includes(pCityNorm))continue;
+    if(pCityNorm && info.cities && info.cities.length>0 && !info.cities.some(function(c){return (CITY_ALIASES[c]||c)===pCityNorm;}))continue; /* hard geo: Irvine is Orange County, not LA (Ari 2026-12-08) */
     const short=sfGlobal(firm);
     if(seen.has(short))continue;
     seen.add(short);
