@@ -3258,7 +3258,7 @@ function ccList(){
   for(var nm2 in stMap){
     if(stMap[nm2]!=='call_queue'||latest[nm2])continue;
     var ci2=CC_INFO[nm2]||{};
-    rows.push({name:nm2,firm:firmMap[nm2]||'',city:cityMap[nm2]||'',phone:ci2.ph||'',practice:ci2.pr||'',specialties:ci2.sp||'',bio:ci2.bio||'',url:ci2.url||'',offers:[],offerDate:'',called:!!ccData[ccKey(nm2)]});
+    rows.push({snz:true,name:nm2,firm:firmMap[nm2]||'',city:cityMap[nm2]||'',phone:ci2.ph||'',practice:ci2.pr||'',specialties:ci2.sp||'',bio:ci2.bio||'',url:ci2.url||'',offers:[],offerDate:'',called:!!ccData[ccKey(nm2)]});
   }
   rows.sort(function(a,b){
     if(a.called!==b.called)return a.called?1:-1;
@@ -3268,7 +3268,7 @@ function ccList(){
 }
 function ccMarkCalled(name){var k=ccKey(name);if(!ccData[k])ccData[k]={calls:[]};if(!ccData[k].calls)ccData[k].calls=[];ccData[k].calls.push(todayStr());ccData[k].last=todayStr();ccSaveNow();ccUpdateBadge();ccRender();showToast('Logged a call to '+name);}
 function ccUncall(name){var k=ccKey(name);delete ccData[k];ccSaveNow();ccUpdateBadge();ccRender();}
-function ccUpdateBadge(){var b=document.getElementById('cc-badge');if(!b)return;try{b.textContent=ccList().filter(function(r){return !r.called;}).length;}catch(e){}}
+function ccUpdateBadge(){var b=document.getElementById('cc-badge');if(!b)return;try{b.textContent=ccList().filter(function(r){return !r.called&&!r.snz;}).length;}catch(e){}}
 function ccCardHTML(r){
   var k=ccKey(r.name),called=ccData[k];
   var firmsHtml=(r.offers&&r.offers.length)?r.offers.map(function(o){return '<div class="cc-set">'+o.firms.map(function(f){return '<span class="cc-pill">'+ccEsc(f)+'</span>';}).join('')+'<span class="cc-setdate">'+ccEsc(ccFmt(o.date))+'</span></div>';}).join(''):'<span style="color:#999;font-size:12px;">(none on file)</span>';
@@ -3455,7 +3455,7 @@ function wcLiSent(name){
 }
 function ccRender(){
   var list=document.getElementById('cc-list');if(!list)return;
-  var cold=ccList();
+  var cold=ccList().filter(function(r){return !r.snz;}); /* snooze returns live on the Snoozed tab (Ari 2026-12-09) */
   var coldUn=cold.filter(function(r){return !r.called;}).length;
   var bb=document.getElementById('cc-badge');if(bb)bb.textContent=coldUn;
   var html='';
@@ -3512,7 +3512,7 @@ function ccShow(){
   if(anchorV&&!document.getElementById('cc-view')){
     var v=document.createElement('div');v.className='cc-view';v.id='cc-view';v.style.display='none';
     v.innerHTML='<div class="cc-wrap"><div class="cc-h">Cold Call</div>'
-     +'<div class="cc-sub"><b>Cold Calls</b> are everyone you have offered firms to. Warm calls (partners who finished the message cadence) live on the <b>Today</b> tab. Read-only over your log; the only thing saved here is which calls you log. Nothing in your message sequence is touched.</div>'
+     +'<div class="cc-sub"><b>Cold Calls</b> are everyone you have offered firms to. People back from snooze are on the <b>Snoozed</b> tab. Warm calls (partners who finished the message cadence) live on the <b>Today</b> tab. Read-only over your log; the only thing saved here is which calls you log. Nothing in your message sequence is touched.</div>'
      +'<div id="cc-list"></div></div>';
     anchorV.parentNode.insertBefore(v,anchorV.nextSibling);
   }
@@ -3543,6 +3543,64 @@ function ccShow(){
   setTimeout(wcInit,1150);
 })();
 /* ════════ END COLD CALL ════════ */
+/* ════════ SNOOZED TAB (Ari 2026-12-09) ════════ Read-only view of snoozes. "Back from snooze" =
+   expired snoozes (status call_queue, never offered), shown with the Cold Call card so calls can be
+   logged (coldCallData only). "Still snoozed" = status snoozed + return date. Writes nothing else. */
+function snRows(){
+  var back=[];try{back=ccList().filter(function(r){return r.snz;});}catch(e){}
+  var still=[];
+  ['general','fox'].forEach(function(t){var arr=(typeof DS!=='undefined'&&DS[t])||[];for(var i=0;i<arr.length;i++){var k=sk(t,i);
+    if(status[k]==='snoozed'){still.push({name:arr[i].name,firm:arr[i].firm||'',city:arr[i].city||'',ret:(snoozeData&&snoozeData[k])||''});}}});
+  still.sort(function(a,b){return a.ret<b.ret?-1:a.ret>b.ret?1:0;});
+  back.sort(function(a,b){if(a.called!==b.called)return a.called?1:-1;return a.name<b.name?-1:1;});
+  return {back:back,still:still};
+}
+function snUpdateBadge(){var b=document.getElementById('sn-badge');if(!b)return;try{b.textContent=snRows().back.filter(function(r){return !r.called;}).length;}catch(e){}}
+function snRender(){
+  var list=document.getElementById('sn-list');if(!list)return;
+  var R=snRows(),un=R.back.filter(function(r){return !r.called;}).length;
+  var bb=document.getElementById('sn-badge');if(bb)bb.textContent=un;
+  var h='<div class="wc-sec"><div class="wc-head">Back from snooze</div>';
+  h+=R.back.length?'<div class="cc-count">'+R.back.length+' people whose snooze date passed &middot; '+un+' not yet called</div>'+R.back.map(ccCardHTML).join('')
+     :'<div style="color:#999;font-size:14px;padding:10px 2px;">Nobody yet. People land here when their snooze date passes.</div>';
+  h+='</div><div class="wc-sec"><div class="wc-head">Still snoozed <span class="wc-tag">'+R.still.length+'</span></div>';
+  var mon='';
+  R.still.forEach(function(r){var m=(r.ret||'').slice(0,7);
+    if(m!==mon){mon=m;var lbl=m;try{lbl=new Date(m+'-15').toLocaleString('en-US',{month:'long',year:'numeric'});}catch(e){}h+='<div class="sn-mon">'+ccEsc(lbl||'No date')+'</div>';}
+    h+='<div class="sn-row"><span class="sn-name">'+ccEsc(r.name)+'</span><span class="sn-firm">'+ccEsc(r.firm)+(r.city?' &middot; '+ccEsc(r.city):'')+'</span><span class="sn-ret">back '+ccEsc(ccFmt(r.ret))+'</span></div>';});
+  if(!R.still.length)h+='<div style="color:#999;font-size:14px;padding:10px 2px;">No one is snoozed.</div>';
+  list.innerHTML=h+'</div>';
+}
+function snShow(){
+  var gm=document.getElementById('general-main');if(gm)gm.style.display='none';
+  var tb=document.querySelector('.topbar');if(tb)tb.style.display='none';
+  var fb=document.querySelector('.filter-bar');if(fb)fb.style.display='none';
+  ['fu-view','log-view','stats-view','live-view','push-view','cc-view','td-view'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
+  document.querySelectorAll('.tab.active').forEach(function(el){el.classList.remove('active');});
+  var v=document.getElementById('sn-view');if(v)v.style.display='flex';
+  var t=document.getElementById('tab-sn');if(t)t.classList.add('active');
+  snRender();
+}
+(function snBootstrap(){
+  if(!document.getElementById('tab-cc')||typeof switchTab!=='function'||typeof ccRender!=='function'){setTimeout(snBootstrap,600);return;}
+  var st=document.createElement('style');
+  st.textContent='.sn-tab.active{background:#6b5ca5!important;border-color:#6b5ca5!important;color:#fff!important;}'
+   +'.sn-mon{font-size:12px;font-weight:700;color:#6b5ca5;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 4px;}'
+   +'.sn-row{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:7px 10px;background:#fff;border:1px solid #e6e9f0;border-radius:8px;margin:4px 0;font-size:13.5px;}'
+   +'.sn-name{font-weight:700;color:#1a3060;}.sn-firm{color:#5b6a82;}.sn-ret{margin-left:auto;color:#6b5ca5;font-weight:600;font-size:12.5px;white-space:nowrap;}';
+  document.head.appendChild(st);
+  var cc=document.getElementById('tab-cc');
+  if(!document.getElementById('tab-sn')){var b=document.createElement('div');b.className='tab sn-tab';b.id='tab-sn';b.setAttribute('onclick',"switchTab('snz')");
+    b.innerHTML='Snoozed <span class="tab-badge" id="sn-badge">0</span>';cc.parentNode.insertBefore(b,cc.nextSibling);}
+  var cv=document.getElementById('cc-view');
+  if(cv&&!document.getElementById('sn-view')){var v=document.createElement('div');v.className='cc-view';v.id='sn-view';v.style.display='none';
+    v.innerHTML='<div class="cc-wrap"><div class="cc-h">Snoozed</div><div class="cc-sub">Everyone you snoozed. When the date passes they move to <b>Back from snooze</b> to call. Nothing here changes your message sequence.</div><div id="sn-list"></div></div>';
+    cv.parentNode.insertBefore(v,cv.nextSibling);}
+  var _snPrev=switchTab;switchTab=function(t){if(t==='snz')return snShow();var v=document.getElementById('sn-view');if(v)v.style.display='none';var tb=document.getElementById('tab-sn');if(tb)tb.classList.remove('active');return _snPrev(t);};
+  var _snPrevCC=ccRender;ccRender=function(){_snPrevCC();var v=document.getElementById('sn-view');if(v&&v.style.display!=='none')snRender();snUpdateBadge();};
+  snUpdateBadge();setTimeout(snUpdateBadge,3000);setTimeout(snUpdateBadge,8000);
+})();
+/* ════════ END SNOOZED TAB ════════ */
 /* ════════ MANDATE MATCH ════════ Isolated tab: follow-up candidates whose AGENT-VERIFIED sub-practice
    fits a live active search on the mandate board (scoped to the specific searches; broad opportunistic
    mandates excluded; tier-gated so elite partners aren't sent to modest firms). Read-only over the
