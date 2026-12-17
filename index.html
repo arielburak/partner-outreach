@@ -137,6 +137,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .firm-table .ft-ppp{color:#4f8ef7;text-align:right;font-weight:600;font-size:11px;}
 .firm-table .ft-book{color:#e67e22;text-align:right;font-weight:600;font-size:11px;}
 .firm-table .ft-match{text-align:center;}
+.ft-search{width:100%;box-sizing:border-box;margin:0 0 8px;padding:7px 10px;border:1px solid #d8dce3;border-radius:8px;font-size:12px;color:#3a3a4e;background:#f7f8fa;font-family:inherit}
+.ft-search:focus{outline:none;border-color:#4f8ef7;background:#fff}
+.ft-empty td{color:#8a8a9e;font-style:italic;text-align:center}
 .ft-dot{display:inline-block;width:8px;height:8px;border-radius:50%;}
 .ft-dot.target{background:#4f8ef7;}
 .ft-dot.alt{background:#7c3aed;}
@@ -673,6 +676,7 @@ table{font-variant-numeric:tabular-nums}
   </div>
   <div class="firm-table-panel" id="firm-table-panel" style="display:none">
     <h3>Available Firms</h3>
+    <input class="ft-search" id="firm-table-search" type="search" placeholder="Search firms..." autocomplete="off" />
     <table class="firm-table" id="firm-table">
       <thead><tr><th>Firm</th><th style="text-align:right">PPP</th><th style="text-align:right">Book</th><th></th></tr></thead>
       <tbody id="firm-table-body"></tbody>
@@ -762,7 +766,8 @@ table{font-variant-numeric:tabular-nums}
     </div>
     <div class="firm-table-panel" id="fu-firm-table-panel" style="display:none">
       <h3>Available Firms</h3>
-      <table class="firm-table" id="fu-firm-table">
+      <input class="ft-search" id="fu-firm-table-search" type="search" placeholder="Search firms..." autocomplete="off" />
+    <table class="firm-table" id="fu-firm-table">
         <thead><tr><th>Firm</th><th style="text-align:right">PPP</th><th style="text-align:right">Book</th><th></th></tr></thead>
         <tbody id="fu-firm-table-body"></tbody>
       </table>
@@ -4347,6 +4352,33 @@ function woRenderGeneral(p,isFox){var am=document.getElementById('am-panel');if(
   boot();
 })();
 
+</script>
+<script>
+/* Available Firms search: filters rows in place, clears when a new partner loads */
+(function(){
+  function wire(tid){
+    var inp=document.getElementById(tid+'-search'),tb=document.getElementById(tid+'-body');
+    if(!inp||!tb)return;
+    function apply(){
+      var q=inp.value.trim().toLowerCase(),shown=0;
+      var old=tb.querySelector('tr.ft-empty');if(old)old.remove();
+      Array.prototype.forEach.call(tb.rows,function(r){
+        var hit=!q||r.textContent.toLowerCase().indexOf(q)!==-1;
+        r.style.display=hit?'':'none';if(hit)shown++;
+      });
+      if(q&&!shown){var e=document.createElement('tr');e.className='ft-empty';e.innerHTML='<td colspan="4">No firm matches</td>';tb.appendChild(e);}
+    }
+    inp.addEventListener('input',apply);
+    inp.addEventListener('keydown',function(e){if(e.key==='Escape'){inp.value='';apply();}e.stopPropagation();});
+    inp.addEventListener('keyup',function(e){e.stopPropagation();});
+    new MutationObserver(function(muts){
+      if(muts.some(function(m){return [].some.call(m.addedNodes,function(n){return !(n.classList&&n.classList.contains('ft-empty'));});})){
+        if(inp.value){inp.value='';}
+      }
+    }).observe(tb,{childList:true});
+  }
+  wire('firm-table');wire('fu-firm-table');
+})();
 </script>
 </body>
 </html>
